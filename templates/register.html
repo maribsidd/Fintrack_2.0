@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Register — FinTrack{% endblock %}
+{% block content %}
+<style>
+.auth-wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:40px 20px}
+.auth-box{background:var(--ink2);border:1px solid var(--border);border-radius:20px;padding:48px 44px;width:min(460px,100%)}
+.auth-logo{font-family:'Instrument Serif',serif;font-size:1.6rem;background:linear-gradient(135deg,var(--gold),var(--gold2));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.auth-title{font-family:'Instrument Serif',serif;font-size:1.5rem;margin:16px 0 4px}
+.auth-sub{font-size:.82rem;color:var(--t2);margin-bottom:28px}
+.form-group{margin-bottom:14px}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+</style>
+<div class="auth-wrap">
+<div class="auth-box">
+  <div class="auth-logo">FinTrack</div>
+  <div class="auth-title">Create Account</div>
+  <div class="auth-sub">Start tracking your finances today — free forever</div>
+  <form method="POST">
+    <div class="form-row">
+      <div class="form-group"><label>Full Name</label><input type="text" name="name" class="fi" placeholder="Your name" required></div>
+      <div class="form-group"><label>Username</label><input type="text" name="username" class="fi" placeholder="@username" required></div>
+    </div>
+    <div class="form-group"><label>Email</label><input type="email" name="email" class="fi" placeholder="you@email.com" required></div>
+    <div class="form-group" style="margin-bottom:26px"><label>Password</label><input type="password" name="password" class="fi" placeholder="Min. 6 characters" required minlength="6"></div>
+    <button type="submit" class="btn-g w-100" style="padding:12px;justify-content:center;font-size:.95rem">Create Account <i class="bi bi-arrow-right"></i></button>
+  </form>
+  <p style="text-align:center;margin-top:20px;font-size:.82rem;color:var(--t2)">Already have an account? <a href="{{url_for('login')}}" style="color:var(--gold)">Sign In</a></p>
+</div>
+</div>
+{% endblock %}

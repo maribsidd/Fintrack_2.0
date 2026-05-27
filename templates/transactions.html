@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% block title %}Transactions — FinTrack{% endblock %}
+{% block content %}
+<div class="ph d-flex ai-center jc-between">
+  <div><div class="ph-title">Transactions</div><div class="ph-sub">{{total_rows}} entr{{ 'ies' if total_rows != 1 else 'y' }} found</div></div>
+  <div style="display:flex;gap:10px">
+    <a href="{{ url_for('export_csv') }}" class="btn-ghost"><i class="bi bi-download"></i> Export CSV</a>
+    <a href="{{ url_for('add_transaction') }}" class="btn-g"><i class="bi bi-plus-lg"></i> Add Entry</a>
+  </div>
+</div>
+
+<!-- FILTERS -->
+<div class="card mb-4">
+  <form method="GET" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;align-items:end">
+    <div><label>Type</label>
+      <select name="type" class="fi">
+        <option value="all" {% if filter_type=='all' %}selected{% endif %}>All Types</option>
+        <option value="income"  {% if filter_type=='income' %}selected{% endif %}>Income</option>
+        <option value="expense" {% if filter_type=='expense' %}selected{% endif %}>Expense</option>
+      </select>
+    </div>
+    <div><label>Category</label>
+      <select name="category" class="fi">
+        <option value="all">All Categories</option>
+        {% for cat in categories %}
+        <option value="{{ cat['category'] }}" {% if filter_category==cat['category'] %}selected{% endif %}>{{ cat['category'] }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div><label>From</label><input type="date" name="date_from" value="{{ date_from }}" class="fi"></div>
+    <div><label>To</label><input type="date" name="date_to" value="{{ date_to }}" class="fi"></div>
+    <div style="display:flex;gap:8px">
+      <button type="submit" class="btn-g" style="flex:1;justify-content:center;padding:10px">Filter</button>
+      <a href="{{ url_for('transactions') }}" class="btn-ghost" style="padding:10px 14px"><i class="bi bi-x-lg"></i></a>
+    </div>
+  </form>
+</div>
+
+<!-- TABLE -->
+<div class="card">
+  {% if transactions %}
+  <div class="overflow-x">
+    <table class="tbl">
+      <thead><tr><th>#</th><th>Date</th><th>Type</th><th>Category</th><th>Description</th><th class="text-right">Amount</th><th style="text-align:center">Del</th></tr></thead>
+      <tbody>
+        {% for t in transactions %}
+        <tr>
+          <td class="c-muted mono" style="font-size:.75rem">{{ (page-1)*15 + loop.index }}</td>
+          <td class="c-muted mono" style="font-size:.8rem">{{ t['date'] }}</td>
+          <td><span class="badge-{{ t['type'] }}">{{ t['type'].capitalize() }}</span></td>
+          <td><span class="badge-cat">{{ t['category'] }}</span></td>
+          <td class="c-muted" style="font-size:.82rem;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ t['description'] or '—' }}</td>
+          <td class="text-right c-{{ 'mint' if t['type']=='income' else 'rose' }}" style="font-family:'JetBrains Mono',monospace;font-size:.85rem">
+            {{ '+' if t['type']=='income' else '-' }}₹{{ "{:,.2f}".format(t['amount']) }}
+          </td>
+          <td style="text-align:center">
+            <form method="POST" action="{{ url_for('delete_transaction', tid=t['id']) }}" onsubmit="return confirm('Delete this entry?')">
+              <button type="submit" class="btn-danger"><i class="bi bi-trash3"></i></button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Filtered totals -->
+  {% set inc_total = namespace(v=0) %}{% set exp_total = namespace(v=0) %}
+  {% for t in transactions %}{% if t['type']=='income' %}{% set inc_total.v = inc_total.v + t['amount'] %}{% else %}{% set exp_total.v = exp_total.v + t['amount'] %}{% endif %}{% endfor %}
+  <div style="display:flex;gap:32px;margin-top:18px;padding-top:16px;border-top:1px solid var(--border)">
+    <div><div style="font-size:.62rem;color:var(--t2);letter-spacing:2px;text-transform:uppercase">Page Income</div><div class="c-mint" style="font-size:1rem;font-weight:700">₹{{ "{:,.2f}".format(inc_total.v) }}</div></div>
+    <div><div style="font-size:.62rem;color:var(--t2);letter-spacing:2px;text-transform:uppercase">Page Expenses</div><div class="c-rose" style="font-size:1rem;font-weight:700">₹{{ "{:,.2f}".format(exp_total.v) }}</div></div>
+    <div><div style="font-size:.62rem;color:var(--t2);letter-spacing:2px;text-transform:uppercase">Page Net</div><div class="c-gold" style="font-size:1rem;font-weight:700">₹{{ "{:,.2f}".format(inc_total.v - exp_total.v) }}</div></div>
+  </div>
+
+  <!-- Pagination -->
+  {% if pages > 1 %}
+  <div style="display:flex;gap:6px;justify-content:center;margin-top:20px;flex-wrap:wrap">
+    {% if page > 1 %}
+    <a href="?page={{ page-1 }}&type={{ filter_type }}&category={{ filter_category }}&date_from={{ date_from }}&date_to={{ date_to }}" class="btn-ghost" style="padding:7px 14px;font-size:.8rem"><i class="bi bi-chevron-left"></i></a>
+    {% endif %}
+    {% for p in range(1, pages+1) %}
+    <a href="?page={{ p }}&type={{ filter_type }}&category={{ filter_category }}&date_from={{ date_from }}&date_to={{ date_to }}"
+       style="padding:7px 14px;border-radius:8px;font-size:.82rem;font-weight:600;text-decoration:none;transition:all .18s;
+              {% if p == page %}background:rgba(212,168,67,.15);color:var(--gold);border:1px solid rgba(212,168,67,.3)
+              {% else %}background:rgba(255,255,255,.04);color:var(--t2);border:1px solid var(--border){% endif %}">{{ p }}</a>
+    {% endfor %}
+    {% if page < pages %}
+    <a href="?page={{ page+1 }}&type={{ filter_type }}&category={{ filter_category }}&date_from={{ date_from }}&date_to={{ date_to }}" class="btn-ghost" style="padding:7px 14px;font-size:.8rem"><i class="bi bi-chevron-right"></i></a>
+    {% endif %}
+  </div>
+  {% endif %}
+
+  {% else %}
+  <div class="empty"><i class="bi bi-search"></i><p>No transactions found.<br><a href="{{ url_for('transactions') }}" style="color:var(--gold)">Clear filters</a></p></div>
+  {% endif %}
+</div>
+{% endblock %}

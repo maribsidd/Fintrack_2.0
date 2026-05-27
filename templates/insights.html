@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+{% block title %}Insights — FinTrack{% endblock %}
+{% block head %}<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>{% endblock %}
+{% block content %}
+<div class="ph"><div class="ph-title">Insights</div><div class="ph-sub">Deep analysis of your financial patterns</div></div>
+
+<!-- SMART INSIGHT CARDS -->
+<div id="insightCards" class="row mb-4">
+  <div class="col-12"><div class="card" style="text-align:center;padding:32px;color:var(--t2)"><i class="bi bi-arrow-repeat" style="font-size:1.5rem;animation:spin 1s linear infinite;display:block;margin-bottom:10px"></i><div style="font-size:.85rem">Loading insights...</div></div></div>
+</div>
+
+<!-- CHARTS ROW 1 -->
+<div class="row mb-4">
+  <div class="col-6">
+    <div class="chart-card"><div class="chart-title">Category Spending</div><div class="chart-sub">All-time expense by category</div><div style="position:relative;height:260px"><canvas id="catBarChart"></canvas></div></div>
+  </div>
+  <div class="col-6">
+    <div class="chart-card"><div class="chart-title">Monthly Income vs Expenses</div><div class="chart-sub">Last 7 months comparison</div><div style="position:relative;height:260px"><canvas id="monthlyChart"></canvas></div></div>
+  </div>
+</div>
+
+<!-- CHARTS ROW 2 -->
+<div class="row mb-4">
+  <div class="col-6">
+    <div class="chart-card"><div class="chart-title">Daily Spending — Last 30 Days</div><div class="chart-sub">Day-by-day expense trend</div><div style="position:relative;height:220px"><canvas id="dailyChart"></canvas></div></div>
+  </div>
+  <div class="col-6">
+    <div class="chart-card"><div class="chart-title">Category Share</div><div class="chart-sub">% of total expenses</div><div style="position:relative;height:220px"><canvas id="doughnutChart"></canvas></div></div>
+  </div>
+</div>
+
+<!-- BOTTOM: % breakdown + month compare -->
+<div class="row">
+  <div class="col-6">
+    <div class="card">
+      <div style="font-family:'Instrument Serif',serif;font-size:1.05rem;margin-bottom:16px">Spending Breakdown %</div>
+      <div id="catBreakdown"><div class="c-muted fs-sm">Loading...</div></div>
+    </div>
+  </div>
+  <div class="col-6">
+    <div class="card">
+      <div style="font-family:'Instrument Serif',serif;font-size:1.05rem;margin-bottom:16px">Month vs Month</div>
+      <div id="monthCompare"><div class="c-muted fs-sm">Loading...</div></div>
+    </div>
+  </div>
+</div>
+
+<style>
+@keyframes spin{from{transform:rotate(0)}to{transform:rotate(360deg)}}
+.insight-pill{background:var(--ink2);border:1px solid var(--border);border-radius:14px;padding:18px 20px;display:flex;align-items:center;gap:14px;transition:border-color .2s;flex:1;min-width:240px}
+.insight-pill:hover{border-color:rgba(255,255,255,.13)}
+.insight-ico{width:42px;height:42px;border-radius:11px;display:flex;align-items:center;justify-content:center;font-size:1.3rem;flex-shrink:0}
+</style>
+
+{% block scripts %}
+<script>
+Chart.defaults.color='#7a8099';
+Chart.defaults.borderColor='rgba(255,255,255,0.05)';
+Chart.defaults.font.family='Syne';
+const PAL=['#d4a843','#3ecf8e','#f16b6b','#60a5fa','#c084fc','#fb923c','#34d399','#f472b6','#a78bfa','#38bdf8'];
+
+async function loadInsights(){
+  const res  = await fetch('/api/insights_data');
+  const data = await res.json();
+  const wrap = document.getElementById('insightCards');
+
+  if(!data.insights.length){
+    wrap.innerHTML='<div class="col-12"><div class="card" style="text-align:center;padding:40px;color:var(--t2)"><i class="bi bi-bar-chart" style="font-size:2rem;opacity:.2;display:block;margin-bottom:12px"></i><p>Add some transactions to unlock insights!</p></div></div>';
+    return;
+  }
+
+  const top  = data.insights[0];
+  const cards = [
+    {ico:'🏆',bg:'rgba(212,168,67,.1)',text:`Biggest spend: <strong style="color:var(--gold)">${top.category}</strong>`,sub:`${top.percentage}% of total — ₹${top.amount.toLocaleString('en-IN',{maximumFractionDigits:0})}`},
+    {ico:'💰',bg:'rgba(62,207,142,.08)',text:`Net balance: <strong style="color:var(--mint)">₹${data.balance.toLocaleString('en-IN',{maximumFractionDigits:0})}</strong>`,sub:`₹${data.total_income.toLocaleString('en-IN',{maximumFractionDigits:0})} earned, ₹${data.total_expense.toLocaleString('en-IN',{maximumFractionDigits:0})} spent`},
+  ];
+  if(top.percentage > 40) cards.push({ico:'⚠️',bg:'rgba(241,107,107,.1)',text:`High concentration on <strong style="color:var(--rose)">${top.category}</strong>`,sub:'Consider spreading budget across categories'});
+  if(data.last_month > 0){
+    const diff=data.this_month-data.last_month;
+    const pct=Math.abs((diff/data.last_month)*100).toFixed(1);
+    cards.push({ico:diff>0?'📈':'📉',bg:diff>0?'rgba(241,107,107,.08)':'rgba(62,207,142,.08)',
+      text:diff>0?`Spending up <strong style="color:var(--rose)">${pct}%</strong> this month`:`Spending down <strong style="color:var(--mint)">${pct}%</strong> this month`,
+      sub:`This month: ₹${data.this_month.toLocaleString('en-IN',{maximumFractionDigits:0})} vs ₹${data.last_month.toLocaleString('en-IN',{maximumFractionDigits:0})} last month`});
+  }
+  wrap.innerHTML=`<div style="display:flex;flex-wrap:wrap;gap:12px">${cards.map(c=>`<div class="insight-pill"><div class="insight-ico" style="background:${c.bg};font-size:1.4rem">${c.ico}</div><div><div style="font-size:.875rem;color:var(--t1)">${c.text}</div><div style="font-size:.75rem;color:var(--t2);margin-top:2px">${c.sub}</div></div></div>`).join('')}</div>`;
+
+  // Category % breakdown
+  document.getElementById('catBreakdown').innerHTML=data.insights.map((ins,i)=>`
+    <div style="margin-bottom:14px">
+      <div style="display:flex;justify-content:space-between;margin-bottom:5px">
+        <span style="font-size:.83rem;color:var(--t1)">${ins.category}</span>
+        <span style="font-size:.82rem;color:var(--t2)">${ins.percentage}% — ₹${ins.amount.toLocaleString('en-IN',{maximumFractionDigits:0})}</span>
+      </div>
+      <div class="prog-wrap"><div class="prog-fill" style="width:${ins.percentage}%;background:${PAL[i%PAL.length]}"></div></div>
+    </div>`).join('');
+
+  // Month compare
+  document.getElementById('monthCompare').innerHTML=`
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px">
+      <div><div style="font-size:.65rem;color:var(--t2);letter-spacing:2px;text-transform:uppercase;margin-bottom:4px">This Month</div><div style="font-family:'Instrument Serif',serif;font-size:1.8rem;color:var(--rose)">₹${data.this_month.toLocaleString('en-IN',{maximumFractionDigits:0})}</div></div>
+      <div><div style="font-size:.65rem;color:var(--t2);letter-spacing:2px;text-transform:uppercase;margin-bottom:4px">Last Month</div><div style="font-family:'Instrument Serif',serif;font-size:1.8rem;color:var(--t2)">₹${data.last_month.toLocaleString('en-IN',{maximumFractionDigits:0})}</div></div>
+    </div>
+    <div style="font-size:.8rem;color:var(--t2);padding-top:14px;border-top:1px solid var(--border)">
+      ${data.last_month>0?(data.this_month>data.last_month?`<span style="color:var(--rose)">↑ Spending up ₹${(data.this_month-data.last_month).toLocaleString('en-IN',{maximumFractionDigits:0})} vs last month</span>`:`<span style="color:var(--mint)">↓ Spending down ₹${(data.last_month-data.this_month).toLocaleString('en-IN',{maximumFractionDigits:0})} vs last month</span>`):'No last month data yet.'}
+    </div>`;
+}
+
+async function loadCharts(){
+  const [cat,monthly,daily] = await Promise.all([
+    fetch('/api/category_spending').then(r=>r.json()),
+    fetch('/api/monthly_trends').then(r=>r.json()),
+    fetch('/api/daily_spending').then(r=>r.json()),
+  ]);
+
+  if(cat.labels.length){
+    new Chart(document.getElementById('catBarChart'),{type:'bar',data:{labels:cat.labels,datasets:[{label:'Expenses',data:cat.values,backgroundColor:PAL,borderRadius:6,borderSkipped:false}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{display:false},ticks:{font:{size:10}}},y:{grid:{color:'rgba(255,255,255,.04)'},ticks:{callback:v=>'₹'+Number(v).toLocaleString('en-IN'),font:{size:10}}}}}});
+    new Chart(document.getElementById('doughnutChart'),{type:'doughnut',data:{labels:cat.labels,datasets:[{data:cat.values,backgroundColor:PAL,borderWidth:0,hoverOffset:8}]},options:{cutout:'65%',plugins:{legend:{position:'right',labels:{boxWidth:10,padding:10,font:{size:10}}},tooltip:{callbacks:{label:c=>` ₹${c.raw.toLocaleString('en-IN',{maximumFractionDigits:0})}`}}}}});
+  }
+
+  if(monthly.labels.length){
+    new Chart(document.getElementById('monthlyChart'),{type:'bar',data:{labels:monthly.labels,datasets:[{label:'Income',data:monthly.income,backgroundColor:'rgba(62,207,142,.75)',borderRadius:5,borderSkipped:false},{label:'Expenses',data:monthly.expense,backgroundColor:'rgba(241,107,107,.75)',borderRadius:5,borderSkipped:false}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{boxWidth:10,font:{size:11}}},tooltip:{callbacks:{label:c=>` ₹${c.raw.toLocaleString('en-IN')}`}}},scales:{x:{grid:{display:false}},y:{grid:{color:'rgba(255,255,255,.04)'},ticks:{callback:v=>'₹'+Number(v).toLocaleString('en-IN'),font:{size:10}}}}}});
+  }
+
+  if(daily.labels.length){
+    new Chart(document.getElementById('dailyChart'),{type:'line',data:{labels:daily.labels,datasets:[{label:'Daily Spending',data:daily.values,borderColor:'#d4a843',backgroundColor:'rgba(212,168,67,.08)',fill:true,tension:0.4,pointBackgroundColor:'#d4a843',pointRadius:3,pointHoverRadius:6}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>` ₹${c.raw.toLocaleString('en-IN')}`}}},scales:{x:{grid:{display:false},ticks:{font:{size:9},maxTicksLimit:10}},y:{grid:{color:'rgba(255,255,255,.04)'},ticks:{callback:v=>'₹'+Number(v).toLocaleString('en-IN'),font:{size:10}}}}}});
+  }
+}
+
+loadInsights();
+loadCharts();
+</script>
+{% endblock %}
+{% endblock %}

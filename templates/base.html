@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{% block title %}FinTrack{% endblock %}</title>
+<link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Syne:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+<style>
+:root {
+  --ink:      #080b12;
+  --ink2:     #0e1420;
+  --ink3:     #151c2c;
+  --border:   rgba(255,255,255,0.07);
+  --gold:     #d4a843;
+  --gold2:    #f0c96a;
+  --mint:     #3ecf8e;
+  --rose:     #f16b6b;
+  --sky:      #60a5fa;
+  --t1:       #edeae3;
+  --t2:       #7a8099;
+  --t3:       #454d66;
+  --sw:       256px;
+  --r:        14px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--ink);color:var(--t1);font-family:'Syne',sans-serif;font-size:14px;min-height:100vh;overflow-x:hidden}
+::selection{background:rgba(212,168,67,.25);color:var(--gold2)}
+::-webkit-scrollbar{width:5px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--t3);border-radius:3px}
+
+/* ── SIDEBAR ── */
+.sb{
+  position:fixed;top:0;left:0;width:var(--sw);height:100vh;
+  background:var(--ink2);border-right:1px solid var(--border);
+  display:flex;flex-direction:column;z-index:200;
+  transition:transform .3s ease;
+}
+.sb-brand{padding:28px 22px 22px;border-bottom:1px solid var(--border)}
+.sb-logo{
+  font-family:'Instrument Serif',serif;font-size:1.7rem;
+  background:linear-gradient(135deg,var(--gold),var(--gold2));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+  letter-spacing:-.5px;
+}
+.sb-tagline{font-size:.65rem;color:var(--t3);letter-spacing:3px;text-transform:uppercase;margin-top:2px}
+.sb-nav{flex:1;padding:18px 12px;overflow-y:auto}
+.nav-section{font-size:.6rem;color:var(--t3);letter-spacing:3px;text-transform:uppercase;padding:14px 10px 6px}
+.nav-a{
+  display:flex;align-items:center;gap:10px;
+  padding:10px 12px;border-radius:10px;
+  color:var(--t2);text-decoration:none;font-weight:500;font-size:.85rem;
+  transition:all .18s;margin-bottom:1px;position:relative;
+}
+.nav-a i{font-size:1rem;width:18px;text-align:center}
+.nav-a:hover{background:rgba(255,255,255,.04);color:var(--t1)}
+.nav-a.active{background:rgba(212,168,67,.1);color:var(--gold)}
+.nav-a.active::before{
+  content:'';position:absolute;left:0;top:50%;transform:translateY(-50%);
+  width:3px;height:60%;background:var(--gold);border-radius:0 2px 2px 0;
+}
+.sb-foot{padding:16px 12px;border-top:1px solid var(--border)}
+.user-card{
+  display:flex;align-items:center;gap:10px;
+  padding:10px 12px;border-radius:10px;
+  background:rgba(255,255,255,.03);border:1px solid var(--border);
+}
+.avatar{
+  width:34px;height:34px;border-radius:50%;flex-shrink:0;
+  background:linear-gradient(135deg,var(--gold),#a07030);
+  display:flex;align-items:center;justify-content:center;
+  font-weight:700;font-size:.85rem;color:var(--ink);
+}
+.u-name{font-size:.85rem;font-weight:600;color:var(--t1);line-height:1.2}
+.u-role{font-size:.68rem;color:var(--t3)}
+.logout-a{
+  display:flex;align-items:center;gap:8px;padding:8px 12px;
+  border-radius:8px;margin-top:8px;width:100%;border:none;cursor:pointer;
+  background:rgba(241,107,107,.08);color:var(--rose);
+  font-size:.82rem;font-weight:500;font-family:'Syne',sans-serif;
+  text-decoration:none;transition:background .18s;
+}
+.logout-a:hover{background:rgba(241,107,107,.16);color:var(--rose)}
+
+/* ── MAIN ── */
+.main{margin-left:var(--sw);min-height:100vh;padding:32px 36px}
+
+/* ── PAGE HEADER ── */
+.ph{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:28px;gap:16px}
+.ph-title{font-family:'Instrument Serif',serif;font-size:2rem;color:var(--t1);line-height:1.1}
+.ph-sub{font-size:.8rem;color:var(--t2);margin-top:4px}
+
+/* ── CARDS ── */
+.card{background:var(--ink2);border:1px solid var(--border);border-radius:var(--r);padding:22px}
+.card-sm{padding:18px}
+.card:hover{border-color:rgba(255,255,255,.11);transition:border-color .2s}
+
+/* ── STAT CARD ── */
+.stat{
+  background:var(--ink2);border:1px solid var(--border);
+  border-radius:var(--r);padding:22px;
+  transition:transform .2s,border-color .2s;position:relative;overflow:hidden;
+}
+.stat::after{
+  content:'';position:absolute;top:-40px;right:-40px;
+  width:100px;height:100px;border-radius:50%;
+  background:var(--glow,rgba(212,168,67,.06));
+  filter:blur(20px);pointer-events:none;
+}
+.stat:hover{transform:translateY(-2px);border-color:rgba(255,255,255,.13)}
+.stat-icon{width:40px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:1.1rem;margin-bottom:16px}
+.stat-label{font-size:.65rem;color:var(--t2);letter-spacing:2.5px;text-transform:uppercase;margin-bottom:6px}
+.stat-val{font-family:'Instrument Serif',serif;font-size:1.9rem;line-height:1;color:var(--t1)}
+.stat-val.gold{color:var(--gold)}
+.stat-val.mint{color:var(--mint)}
+.stat-val.rose{color:var(--rose)}
+.stat-note{font-size:.72rem;color:var(--t2);margin-top:8px}
+
+/* ── CHART CARD ── */
+.chart-card{background:var(--ink2);border:1px solid var(--border);border-radius:var(--r);padding:22px}
+.chart-title{font-family:'Instrument Serif',serif;font-size:1.05rem;color:var(--t1);margin-bottom:2px}
+.chart-sub{font-size:.75rem;color:var(--t2);margin-bottom:18px}
+
+/* ── TABLE ── */
+.tbl{width:100%;border-collapse:separate;border-spacing:0 3px}
+.tbl thead th{font-size:.63rem;letter-spacing:2.5px;text-transform:uppercase;color:var(--t3);padding:0 14px 10px;border:none;font-weight:600}
+.tbl tbody tr{background:var(--ink2)}
+.tbl tbody td{padding:13px 14px;border:none;vertical-align:middle}
+.tbl tbody tr td:first-child{border-radius:10px 0 0 10px}
+.tbl tbody tr td:last-child{border-radius:0 10px 10px 0}
+.tbl tbody tr:hover td{background:#141a28;transition:background .15s}
+
+/* ── BADGES ── */
+.badge-income {background:rgba(62,207,142,.12);color:var(--mint);padding:3px 10px;border-radius:20px;font-size:.72rem;font-weight:600}
+.badge-expense{background:rgba(241,107,107,.12);color:var(--rose);padding:3px 10px;border-radius:20px;font-size:.72rem;font-weight:600}
+.badge-cat{background:rgba(212,168,67,.1);color:var(--gold);padding:3px 10px;border-radius:20px;font-size:.72rem}
+
+/* ── FORMS ── */
+.fi{background:rgba(255,255,255,.04);border:1px solid var(--border);border-radius:10px;color:var(--t1);padding:10px 14px;font-size:.88rem;font-family:'Syne',sans-serif;width:100%;transition:border-color .18s,box-shadow .18s}
+.fi:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 3px rgba(212,168,67,.12)}
+.fi::placeholder{color:var(--t3)}
+.fi option{background:var(--ink2);color:var(--t1)}
+label{display:block;font-size:.68rem;color:var(--t2);letter-spacing:2px;text-transform:uppercase;margin-bottom:6px}
+
+/* ── BUTTONS ── */
+.btn-g{background:linear-gradient(135deg,var(--gold),#a07030);color:var(--ink);border:none;border-radius:10px;padding:10px 22px;font-weight:700;font-size:.85rem;font-family:'Syne',sans-serif;cursor:pointer;transition:opacity .18s,transform .15s;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
+.btn-g:hover{opacity:.88;transform:translateY(-1px);color:var(--ink)}
+.btn-ghost{background:rgba(255,255,255,.04);color:var(--t2);border:1px solid var(--border);border-radius:10px;padding:10px 22px;font-size:.85rem;font-family:'Syne',sans-serif;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:6px;transition:all .18s}
+.btn-ghost:hover{color:var(--t1);border-color:rgba(255,255,255,.15)}
+.btn-danger{background:rgba(241,107,107,.1);color:var(--rose);border:1px solid rgba(241,107,107,.2);border-radius:8px;padding:5px 12px;font-size:.75rem;font-family:'Syne',sans-serif;cursor:pointer;transition:background .18s}
+.btn-danger:hover{background:rgba(241,107,107,.2)}
+.btn-mint{background:rgba(62,207,142,.12);color:var(--mint);border:1px solid rgba(62,207,142,.2);border-radius:8px;padding:5px 12px;font-size:.75rem;font-family:'Syne',sans-serif;cursor:pointer;transition:background .18s}
+.btn-mint:hover{background:rgba(62,207,142,.22)}
+
+/* ── TOAST ── */
+.toast-wrap{position:fixed;top:20px;right:22px;z-index:9999;display:flex;flex-direction:column;gap:10px;max-width:340px;pointer-events:none}
+.toast{padding:12px 16px;border-radius:12px;font-size:.85rem;display:flex;align-items:center;gap:10px;pointer-events:all;box-shadow:0 8px 32px rgba(0,0,0,.5);animation:toastIn .3s ease}
+.toast.success{background:rgba(10,22,16,.97);border:1px solid rgba(62,207,142,.3);color:var(--mint)}
+.toast.error{background:rgba(22,10,10,.97);border:1px solid rgba(241,107,107,.3);color:#f8a0a0}
+@keyframes toastIn{from{opacity:0;transform:translateX(50px)}to{opacity:1;transform:translateX(0)}}
+
+/* ── PROGRESS ── */
+.prog-wrap{height:6px;background:rgba(255,255,255,.06);border-radius:3px;overflow:hidden;margin-top:8px}
+.prog-fill{height:100%;border-radius:3px;transition:width .6s ease}
+
+/* ── ALERT BANNER ── */
+.alert-banner{background:rgba(241,107,107,.08);border:1px solid rgba(241,107,107,.2);border-radius:12px;padding:12px 16px;display:flex;align-items:center;gap:10px;font-size:.83rem;color:#f8a0a0;margin-bottom:8px}
+
+/* ── EMPTY STATE ── */
+.empty{text-align:center;padding:56px 20px;color:var(--t2)}
+.empty i{font-size:2.5rem;opacity:.2;display:block;margin-bottom:14px}
+.empty p{font-size:.875rem}
+
+/* ── MONO ── */
+.mono{font-family:'JetBrains Mono',monospace;font-size:.82rem}
+
+/* ── AMOUNT COLORS ── */
+.c-gold{color:var(--gold);font-weight:600}
+.c-mint{color:var(--mint);font-weight:600}
+.c-rose{color:var(--rose);font-weight:600}
+.c-muted{color:var(--t2)}
+
+/* ── GRID HELPERS ── */
+.row{display:flex;flex-wrap:wrap;gap:16px}
+.col-3{flex:1;min-width:180px}
+.col-4{flex:1;min-width:200px}
+.col-6{flex:1 1 calc(50% - 8px);min-width:280px}
+.col-12{flex:1 1 100%}
+.g-3{gap:12px}
+.mb-4{margin-bottom:20px}
+.mb-3{margin-bottom:14px}
+.mb-2{margin-bottom:8px}
+.mt-auto{margin-top:auto}
+.d-flex{display:flex}.ai-center{align-items:center}.jc-between{justify-content:space-between}.gap-2{gap:8px}.gap-3{gap:12px}
+.w-100{width:100%}
+.text-right{text-align:right}
+.fw-6{font-weight:600}
+.fs-sm{font-size:.8rem}
+.divider{border:none;border-top:1px solid var(--border);margin:18px 0}
+.overflow-x{overflow-x:auto}
+
+@media(max-width:900px){
+  .sb{transform:translateX(-100%)}
+  .main{margin-left:0;padding:20px 16px}
+  .toast-wrap{right:12px;left:12px;max-width:none}
+}
+</style>
+{% block head %}{% endblock %}
+</head>
+<body>
+
+<!-- TOAST -->
+{% with msgs = get_flashed_messages(with_categories=true) %}
+{% if msgs %}
+<div class="toast-wrap" id="tw">
+  {% for cat,msg in msgs %}
+  <div class="toast {{cat}}">
+    <i class="bi bi-{% if cat=='success' %}check-circle-fill{% else %}exclamation-circle-fill{% endif %}"></i>
+    {{msg}}
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+{% endwith %}
+
+{% if session.user_id %}
+<!-- SIDEBAR -->
+<aside class="sb">
+  <div class="sb-brand">
+    <div class="sb-logo">FinTrack</div>
+    <div class="sb-tagline">Money Intelligence</div>
+  </div>
+  <nav class="sb-nav">
+    <div class="nav-section">Overview</div>
+    <a href="{{url_for('dashboard')}}"    class="nav-a {% if request.endpoint=='dashboard' %}active{% endif %}"><i class="bi bi-grid-1x2-fill"></i>Dashboard</a>
+    <a href="{{url_for('insights')}}"     class="nav-a {% if request.endpoint=='insights' %}active{% endif %}"><i class="bi bi-graph-up-arrow"></i>Insights</a>
+    <div class="nav-section">Money</div>
+    <a href="{{url_for('transactions')}}" class="nav-a {% if request.endpoint in ['transactions'] %}active{% endif %}"><i class="bi bi-arrow-left-right"></i>Transactions</a>
+    <a href="{{url_for('add_transaction')}}" class="nav-a {% if request.endpoint=='add_transaction' %}active{% endif %}"><i class="bi bi-plus-circle-fill"></i>Add Entry</a>
+    <a href="{{url_for('budgets')}}"      class="nav-a {% if request.endpoint=='budgets' %}active{% endif %}"><i class="bi bi-bullseye"></i>Budgets</a>
+    <a href="{{url_for('goals')}}"        class="nav-a {% if request.endpoint=='goals' %}active{% endif %}"><i class="bi bi-trophy-fill"></i>Savings Goals</a>
+    <div class="nav-section">Export</div>
+    <a href="{{url_for('export_csv')}}"   class="nav-a"><i class="bi bi-download"></i>Export CSV</a>
+  </nav>
+  <div class="sb-foot">
+    <div class="user-card">
+      <div class="avatar">{{session.name[0].upper()}}</div>
+      <div>
+        <div class="u-name">{{session.name}}</div>
+        <div class="u-role">@{{session.username}}</div>
+      </div>
+    </div>
+    <a href="{{url_for('logout')}}" class="logout-a"><i class="bi bi-box-arrow-left"></i>Sign Out</a>
+  </div>
+</aside>
+{% endif %}
+
+<main class="main {% if not session.user_id %}ms-0{% endif %}" style="{% if not session.user_id %}margin-left:0{% endif %}">
+  {% block content %}{% endblock %}
+</main>
+
+<script>
+// Auto-dismiss toasts
+document.addEventListener('DOMContentLoaded',()=>{
+  document.querySelectorAll('.toast').forEach(t=>{
+    setTimeout(()=>{
+      t.style.transition='opacity .4s,transform .4s';
+      t.style.opacity='0';t.style.transform='translateX(40px)';
+      setTimeout(()=>t.remove(),400);
+    },4000);
+  });
+});
+</script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

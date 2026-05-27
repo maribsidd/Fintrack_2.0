@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: fintrack-2
+    env: python
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn app:app --bind 0.0.0.0:$PORT --workers 2 --timeout 120
+    envVars:
+      - key: SECRET_KEY
+        generateValue: true
+      - key: GROQ_API_KEY
+        sync: false
+      - key: DATABASE_URL
+        value: fintrack.db
+    disk:
+      name: fintrack-data
+      mountPath: /opt/render/project/src
+      sizeGB: 1

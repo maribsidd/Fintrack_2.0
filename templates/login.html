@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Sign In — FinTrack{% endblock %}
+{% block content %}
+<style>
+.auth-wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:40px 20px}
+.auth-grid{display:grid;grid-template-columns:1fr 420px;width:min(900px,100%);border-radius:20px;overflow:hidden;border:1px solid var(--border)}
+.auth-left{background:linear-gradient(145deg,#0c1220,#0a1025);padding:48px;display:flex;flex-direction:column;justify-content:space-between;position:relative;overflow:hidden}
+.auth-left::before{content:'';position:absolute;top:-60px;right:-60px;width:240px;height:240px;border-radius:50%;background:radial-gradient(circle,rgba(212,168,67,.15),transparent);filter:blur(30px)}
+.auth-left::after{content:'';position:absolute;bottom:-60px;left:-40px;width:200px;height:200px;border-radius:50%;background:radial-gradient(circle,rgba(62,207,142,.1),transparent);filter:blur(30px)}
+.auth-right{background:var(--ink2);padding:48px 42px;display:flex;flex-direction:column;justify-content:center}
+.auth-logo{font-family:'Instrument Serif',serif;font-size:1.8rem;background:linear-gradient(135deg,var(--gold),var(--gold2));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.auth-tagline{font-size:.72rem;color:var(--t3);letter-spacing:3px;text-transform:uppercase;margin-top:4px}
+.pill-feature{background:rgba(255,255,255,.04);border:1px solid var(--border);border-radius:12px;padding:16px 18px;margin-bottom:10px}
+.pill-label{font-size:.65rem;color:var(--t3);letter-spacing:2px;text-transform:uppercase}
+.pill-val{font-family:'Instrument Serif',serif;font-size:1.3rem;color:var(--gold);margin-top:3px}
+.auth-quote{font-size:.78rem;color:var(--t2);font-style:italic;opacity:.7}
+.auth-title{font-family:'Instrument Serif',serif;font-size:1.7rem;margin-bottom:4px}
+.auth-sub{font-size:.82rem;color:var(--t2);margin-bottom:28px}
+.form-group{margin-bottom:16px}
+@media(max-width:680px){.auth-left{display:none}.auth-grid{grid-template-columns:1fr}}
+</style>
+<div class="auth-wrap">
+<div class="auth-grid">
+  <div class="auth-left">
+    <div>
+      <div class="auth-logo">FinTrack</div>
+      <div class="auth-tagline">Money Intelligence</div>
+    </div>
+    <div>
+      <div class="pill-feature"><div class="pill-label">AI Advisor</div><div class="pill-val">Meet Arth</div></div>
+      <div class="pill-feature"><div class="pill-label">Smart Insights</div><div class="pill-val">Charts & Trends</div></div>
+      <div class="pill-feature"><div class="pill-label">Budget Alerts</div><div class="pill-val">Stay On Track</div></div>
+      <div class="pill-feature"><div class="pill-label">Savings Goals</div><div class="pill-val">Watch It Grow</div></div>
+    </div>
+    <div class="auth-quote">"Know where every rupee goes."</div>
+  </div>
+  <div class="auth-right">
+    <div class="auth-title">Welcome back</div>
+    <div class="auth-sub">Sign in to your account</div>
+    <form method="POST">
+      <div class="form-group"><label>Username</label><input type="text" name="username" class="fi" placeholder="Enter username" required autofocus></div>
+      <div class="form-group" style="margin-bottom:24px"><label>Password</label><input type="password" name="password" class="fi" placeholder="Enter password" required></div>
+      <button type="submit" class="btn-g w-100" style="padding:12px;justify-content:center;font-size:.95rem">Sign In <i class="bi bi-arrow-right"></i></button>
+    </form>
+    <p style="text-align:center;margin-top:20px;font-size:.82rem;color:var(--t2)">No account? <a href="{{url_for('register')}}" style="color:var(--gold)">Create one free</a></p>
+  </div>
+</div>
+</div>
+{% endblock %}

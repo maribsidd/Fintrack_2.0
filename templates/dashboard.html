@@ -1,0 +1,261 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — FinTrack{% endblock %}
+{% block head %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+{% endblock %}
+{% block content %}
+
+<!-- HEADER -->
+<div class="ph">
+  <div>
+    <div class="ph-title">Good {% if now_hour < 12 %}Morning{% elif now_hour < 17 %}Afternoon{% else %}Evening{% endif %}, {{name.split()[0]}} 👋</div>
+    <div class="ph-sub">Here's your financial overview for today</div>
+  </div>
+  <a href="{{url_for('add_transaction')}}" class="btn-g"><i class="bi bi-plus-lg"></i> Add Entry</a>
+</div>
+
+<!-- BUDGET ALERTS -->
+{% if alerts %}
+<div class="mb-4">
+  {% for a in alerts %}
+  {% set pct = [(a['spent'] / a['monthly_limit'] * 100)|int, 100]|min %}
+  <div class="alert-banner">
+    <i class="bi bi-exclamation-triangle-fill"></i>
+    <span><strong>{{a['category']}}</strong> — ₹{{"{:,.0f}".format(a['spent'])}} of ₹{{"{:,.0f}".format(a['monthly_limit'])}} budget used ({{pct}}%)</span>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+
+<!-- STAT CARDS ROW 1 — ALL TIME -->
+<div class="row mb-4">
+  <div class="col-3">
+    <div class="stat" style="--glow:rgba(212,168,67,.1)">
+      <div class="stat-icon" style="background:rgba(212,168,67,.12);color:var(--gold)"><i class="bi bi-wallet2"></i></div>
+      <div class="stat-label">Net Balance</div>
+      <div class="stat-val gold" data-count="{{balance}}">₹0</div>
+      <div class="stat-note">All time income minus expenses</div>
+    </div>
+  </div>
+  <div class="col-3">
+    <div class="stat" style="--glow:rgba(62,207,142,.1)">
+      <div class="stat-icon" style="background:rgba(62,207,142,.12);color:var(--mint)"><i class="bi bi-arrow-down-circle-fill"></i></div>
+      <div class="stat-label">Total Income</div>
+      <div class="stat-val mint" data-count="{{total_income}}">₹0</div>
+      <div class="stat-note" style="color:var(--mint)"><i class="bi bi-arrow-up"></i> All time earnings</div>
+    </div>
+  </div>
+  <div class="col-3">
+    <div class="stat" style="--glow:rgba(241,107,107,.1)">
+      <div class="stat-icon" style="background:rgba(241,107,107,.12);color:var(--rose)"><i class="bi bi-arrow-up-circle-fill"></i></div>
+      <div class="stat-label">Total Expenses</div>
+      <div class="stat-val rose" data-count="{{total_expenses}}">₹0</div>
+      <div class="stat-note" style="color:var(--rose)"><i class="bi bi-arrow-down"></i> All time spending</div>
+    </div>
+  </div>
+</div>
+
+<!-- STAT CARDS ROW 2 — THIS MONTH -->
+<div class="row mb-4">
+  <div class="col-3">
+    <div class="stat card-sm" style="--glow:rgba(96,165,250,.08)">
+      <div class="stat-label">This Month — Balance</div>
+      <div class="stat-val {% if month_balance >= 0 %}mint{% else %}rose{% endif %}" style="font-size:1.4rem">₹{{"{:,.2f}".format(month_balance)}}</div>
+    </div>
+  </div>
+  <div class="col-3">
+    <div class="stat card-sm">
+      <div class="stat-label">This Month — Income</div>
+      <div class="stat-val mint" style="font-size:1.4rem">₹{{"{:,.2f}".format(month_income)}}</div>
+    </div>
+  </div>
+  <div class="col-3">
+    <div class="stat card-sm">
+      <div class="stat-label">This Month — Expenses</div>
+      <div class="stat-val rose" style="font-size:1.4rem">₹{{"{:,.2f}".format(month_expenses)}}</div>
+    </div>
+  </div>
+</div>
+
+<!-- CHARTS ROW -->
+<div class="row mb-4">
+  <div class="col-6">
+    <div class="chart-card">
+      <div class="chart-title">Spending by Category</div>
+      <div class="chart-sub">All-time expense breakdown</div>
+      <div style="position:relative;height:230px"><canvas id="catChart"></canvas></div>
+    </div>
+  </div>
+  <div class="col-6">
+    <div class="chart-card">
+      <div class="chart-title">Monthly Income vs Expenses</div>
+      <div class="chart-sub">Last 7 months</div>
+      <div style="position:relative;height:230px"><canvas id="monthChart"></canvas></div>
+    </div>
+  </div>
+</div>
+
+<!-- BOTTOM ROW: Recent Transactions + AI Chat + Savings Goals -->
+<div class="row">
+
+  <!-- Recent Transactions -->
+  <div class="col-6">
+    <div class="card">
+      <div class="d-flex ai-center jc-between mb-3">
+        <div>
+          <div style="font-family:'Instrument Serif',serif;font-size:1.05rem">Recent Transactions</div>
+          <div class="fs-sm c-muted">Latest 6 entries</div>
+        </div>
+        <a href="{{url_for('transactions')}}" class="btn-ghost" style="padding:7px 14px;font-size:.78rem">View All <i class="bi bi-arrow-right"></i></a>
+      </div>
+      {% if recent %}
+      <div class="overflow-x">
+        <table class="tbl">
+          <thead><tr><th>Date</th><th>Category</th><th>Desc</th><th class="text-right">Amount</th></tr></thead>
+          <tbody>
+            {% for t in recent %}
+            <tr>
+              <td class="c-muted mono" style="font-size:.78rem">{{t['date']}}</td>
+              <td><span class="badge-cat">{{t['category']}}</span></td>
+              <td class="c-muted" style="font-size:.82rem;max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{t['description'] or '—'}}</td>
+              <td class="text-right c-{{'mint' if t['type']=='income' else 'rose'}}">
+                {{'+'if t['type']=='income'else'-'}}₹{{"{:,.2f}".format(t['amount'])}}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="empty"><i class="bi bi-receipt d-block"></i><p>No transactions yet.<br><a href="{{url_for('add_transaction')}}" style="color:var(--gold)">Add your first one</a></p></div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- AI Chat -->
+  <div class="col-6" style="display:flex;flex-direction:column;gap:16px">
+    <div class="card" style="flex:1">
+      <div style="font-family:'Instrument Serif',serif;font-size:1.05rem;margin-bottom:2px">Arth — AI Advisor</div>
+      <div class="fs-sm c-muted" style="margin-bottom:14px">Powered by Groq · Ask anything about your finances</div>
+      <div id="chatBox" style="height:180px;overflow-y:auto;display:flex;flex-direction:column;gap:10px;margin-bottom:14px;padding-right:4px">
+        <div class="chat-msg bot">Hello! I'm Arth, your AI financial advisor. Ask me anything — like "How can I save more?" or "Where am I overspending?"</div>
+      </div>
+      <div style="display:flex;gap:8px">
+        <input id="chatInput" type="text" class="fi" placeholder="Ask Arth anything..." style="flex:1" onkeydown="if(event.key==='Enter')sendChat()">
+        <button class="btn-g" onclick="sendChat()" style="padding:10px 16px;flex-shrink:0"><i class="bi bi-send-fill"></i></button>
+      </div>
+      <div style="margin-top:10px;display:flex;flex-wrap:wrap;gap:6px" id="quickQ">
+        <button class="btn-ghost" style="font-size:.72rem;padding:5px 10px" onclick="askQuick('How can I reduce my expenses?')">Cut expenses</button>
+        <button class="btn-ghost" style="font-size:.72rem;padding:5px 10px" onclick="askQuick('Which category am I overspending on?')">Overspending?</button>
+        <button class="btn-ghost" style="font-size:.72rem;padding:5px 10px" onclick="askQuick('Give me 3 saving tips for India')">Saving tips</button>
+      </div>
+    </div>
+
+    <!-- Savings Goals Preview -->
+    {% if goals %}
+    <div class="card card-sm">
+      <div class="d-flex ai-center jc-between mb-3">
+        <div style="font-family:'Instrument Serif',serif;font-size:1.05rem">Savings Goals</div>
+        <a href="{{url_for('goals')}}" class="btn-ghost" style="padding:5px 12px;font-size:.75rem">Manage</a>
+      </div>
+      {% for g in goals %}
+      {% set pct = [(g['saved_amount'] / g['target_amount'] * 100)|int, 100]|min %}
+      <div style="margin-bottom:14px">
+        <div class="d-flex jc-between ai-center mb-2">
+          <span style="font-size:.85rem;font-weight:600">{{g['title']}}</span>
+          <span class="c-gold mono" style="font-size:.78rem">{{pct}}%</span>
+        </div>
+        <div class="prog-wrap">
+          <div class="prog-fill" style="width:{{pct}}%;background:linear-gradient(90deg,var(--gold),var(--mint))"></div>
+        </div>
+        <div class="d-flex jc-between" style="margin-top:5px">
+          <span class="c-muted" style="font-size:.72rem">₹{{"{:,.0f}".format(g['saved_amount'])}} saved</span>
+          <span class="c-muted" style="font-size:.72rem">Goal: ₹{{"{:,.0f}".format(g['target_amount'])}}</span>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+  </div>
+</div>
+
+<style>
+.chat-msg{padding:10px 14px;border-radius:12px;font-size:.82rem;line-height:1.6;max-width:90%}
+.chat-msg.bot{background:rgba(212,168,67,.08);border:1px solid rgba(212,168,67,.15);color:var(--t1);align-self:flex-start}
+.chat-msg.user{background:rgba(62,207,142,.08);border:1px solid rgba(62,207,142,.15);color:var(--t1);align-self:flex-end}
+.chat-msg.typing{color:var(--t2);font-style:italic}
+</style>
+
+{% endblock %}
+{% block scripts %}
+<script>
+Chart.defaults.color='#7a8099';
+Chart.defaults.borderColor='rgba(255,255,255,0.05)';
+Chart.defaults.font.family='Syne';
+const PAL=['#d4a843','#3ecf8e','#f16b6b','#60a5fa','#c084fc','#fb923c','#34d399','#f472b6'];
+
+// Animated counter
+document.querySelectorAll('[data-count]').forEach(el=>{
+  const target=parseFloat(el.dataset.count)||0;
+  const dur=1400,steps=60,inc=target/steps;
+  let cur=0,i=0;
+  const t=setInterval(()=>{
+    cur+=inc;i++;
+    el.textContent='₹'+Math.min(cur,target).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
+    if(i>=steps)clearInterval(t);
+  },dur/steps);
+});
+
+// Category doughnut
+fetch('/api/category_spending').then(r=>r.json()).then(d=>{
+  if(!d.labels.length)return;
+  new Chart(document.getElementById('catChart'),{
+    type:'doughnut',
+    data:{labels:d.labels,datasets:[{data:d.values,backgroundColor:PAL,borderWidth:0,hoverOffset:8}]},
+    options:{cutout:'68%',plugins:{legend:{position:'right',labels:{boxWidth:10,padding:12,font:{size:11}}}},
+      tooltip:{callbacks:{label:c=>` ₹${c.raw.toLocaleString('en-IN',{minimumFractionDigits:2})}`}}}
+  });
+});
+
+// Monthly bar
+fetch('/api/monthly_trends').then(r=>r.json()).then(d=>{
+  if(!d.labels.length)return;
+  new Chart(document.getElementById('monthChart'),{
+    type:'bar',
+    data:{labels:d.labels,datasets:[
+      {label:'Income',data:d.income,backgroundColor:'rgba(62,207,142,0.75)',borderRadius:6,borderSkipped:false},
+      {label:'Expenses',data:d.expense,backgroundColor:'rgba(241,107,107,0.75)',borderRadius:6,borderSkipped:false}
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{labels:{boxWidth:10,font:{size:11}}},tooltip:{callbacks:{label:c=>` ₹${c.raw.toLocaleString('en-IN')}`}}},
+      scales:{x:{grid:{display:false}},y:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{callback:v=>'₹'+Number(v).toLocaleString('en-IN')}}}}
+  });
+});
+
+// AI Chat
+async function sendChat(){
+  const inp=document.getElementById('chatInput');
+  const msg=inp.value.trim();
+  if(!msg)return;
+  inp.value='';
+  const box=document.getElementById('chatBox');
+  box.innerHTML+=`<div class="chat-msg user">${msg}</div>`;
+  box.innerHTML+=`<div class="chat-msg typing" id="typing">Arth is thinking...</div>`;
+  box.scrollTop=box.scrollHeight;
+  try{
+    const res=await fetch('/api/ai_chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:msg})});
+    const data=await res.json();
+    document.getElementById('typing')?.remove();
+    box.innerHTML+=`<div class="chat-msg bot">${data.reply}</div>`;
+  }catch(e){
+    document.getElementById('typing')?.remove();
+    box.innerHTML+=`<div class="chat-msg bot">Sorry, Arth is unavailable right now.</div>`;
+  }
+  box.scrollTop=box.scrollHeight;
+}
+function askQuick(q){document.getElementById('chatInput').value=q;sendChat()}
+
+// Hour for greeting
+</script>
+{% endblock %}

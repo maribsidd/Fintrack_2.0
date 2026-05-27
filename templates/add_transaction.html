@@ -1,0 +1,130 @@
+{% extends "base.html" %}
+{% block title %}Add Entry — FinTrack{% endblock %}
+{% block content %}
+<div class="ph"><div class="ph-title">Add Entry</div><div class="ph-sub">Log a new income or expense</div></div>
+
+<div style="display:grid;grid-template-columns:1fr 360px;gap:20px;max-width:1000px">
+
+  <!-- MAIN FORM -->
+  <div class="card">
+    <form method="POST" id="txnForm">
+
+      <!-- TYPE TOGGLE -->
+      <div style="margin-bottom:22px">
+        <label>Transaction Type</label>
+        <div style="display:flex;gap:8px">
+          <button type="button" id="btnExpense" class="type-btn active-expense" data-val="expense" onclick="setType('expense')">
+            <i class="bi bi-arrow-up-circle-fill"></i> Expense
+          </button>
+          <button type="button" id="btnIncome" class="type-btn" data-val="income" onclick="setType('income')">
+            <i class="bi bi-arrow-down-circle-fill"></i> Income
+          </button>
+        </div>
+        <input type="hidden" name="type" id="typeInput" value="expense">
+      </div>
+
+      <!-- AMOUNT -->
+      <div style="margin-bottom:16px">
+        <label>Amount (₹)</label>
+        <input type="number" name="amount" id="amountInput" step="0.01" min="0.01" class="fi" placeholder="0.00" required style="font-size:1.5rem;padding:14px;font-family:'JetBrains Mono',monospace">
+      </div>
+
+      <!-- CATEGORY -->
+      <div style="margin-bottom:16px">
+        <label>Category</label>
+        <select name="category" id="catSelect" class="fi" required>
+          <option value="" disabled selected>Select category</option>
+          <optgroup label="Expense" id="expGroup">
+            {% for c in expense_cats %}<option>{{ c }}</option>{% endfor %}
+          </optgroup>
+          <optgroup label="Income" id="incGroup" style="display:none">
+            {% for c in income_cats %}<option>{{ c }}</option>{% endfor %}
+          </optgroup>
+        </select>
+      </div>
+
+      <!-- DATE + DESCRIPTION -->
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px">
+        <div><label>Date</label><input type="date" name="date" value="{{ today }}" class="fi" required></div>
+        <div><label>Description <span style="opacity:.4;font-size:.65rem">(optional)</span></label><input type="text" name="description" id="descInput" class="fi" placeholder="e.g. Monthly groceries"></div>
+      </div>
+
+      <button type="submit" class="btn-g w-100" style="padding:13px;justify-content:center;font-size:.95rem">
+        <i class="bi bi-check-lg"></i> Save Transaction
+      </button>
+    </form>
+  </div>
+
+  <!-- UPI SMS PARSER -->
+  <div style="display:flex;flex-direction:column;gap:16px">
+    <div class="card">
+      <div style="font-family:'Instrument Serif',serif;font-size:1.05rem;margin-bottom:4px">UPI SMS Parser</div>
+      <div class="fs-sm c-muted" style="margin-bottom:16px">Paste any bank/UPI SMS — auto-extract amount & merchant</div>
+      <textarea id="smsInput" class="fi" style="height:100px;resize:none;font-size:.82rem;line-height:1.5" placeholder="e.g. Rs.1500.00 debited from A/c XX1234 to SWIGGY on 24-05-26..."></textarea>
+      <button class="btn-g w-100" style="margin-top:10px;justify-content:center" onclick="parseSMS()">
+        <i class="bi bi-magic"></i> Parse SMS
+      </button>
+      <div id="parseResult" style="margin-top:12px;display:none;background:rgba(62,207,142,.08);border:1px solid rgba(62,207,142,.2);border-radius:10px;padding:12px;font-size:.82rem">
+        <div id="parseText"></div>
+        <button class="btn-mint w-100" style="margin-top:10px" onclick="applyParsed()">Apply to Form</button>
+      </div>
+      <div id="parseError" style="margin-top:10px;display:none;font-size:.8rem;color:var(--rose)"></div>
+    </div>
+
+    <!-- QUICK TIPS -->
+    <div class="card card-sm">
+      <div style="font-size:.72rem;color:var(--t2);letter-spacing:2px;text-transform:uppercase;margin-bottom:12px">Quick Tips</div>
+      <div style="font-size:.8rem;color:var(--t2);line-height:1.8">
+        <div style="margin-bottom:6px"><span style="color:var(--gold)">→</span> Add salary on the 1st of each month</div>
+        <div style="margin-bottom:6px"><span style="color:var(--gold)">→</span> Log expenses daily for best insights</div>
+        <div><span style="color:var(--gold)">→</span> Use UPI parser to save time on bank SMSes</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<style>
+.type-btn{flex:1;padding:11px 20px;border-radius:10px;border:1px solid var(--border);background:rgba(255,255,255,.04);color:var(--t2);font-size:.88rem;font-weight:600;font-family:'Syne',sans-serif;cursor:pointer;transition:all .2s;display:flex;align-items:center;justify-content:center;gap:8px}
+.active-expense{background:rgba(241,107,107,.12)!important;border-color:rgba(241,107,107,.35)!important;color:var(--rose)!important}
+.active-income{background:rgba(62,207,142,.12)!important;border-color:rgba(62,207,142,.35)!important;color:var(--mint)!important}
+</style>
+
+<script>
+let parsedData = null;
+function setType(type){
+  document.getElementById('typeInput').value = type;
+  document.getElementById('btnExpense').className = 'type-btn' + (type==='expense' ? ' active-expense' : '');
+  document.getElementById('btnIncome').className  = 'type-btn' + (type==='income'  ? ' active-income'  : '');
+  document.getElementById('expGroup').style.display = type==='expense' ? '' : 'none';
+  document.getElementById('incGroup').style.display = type==='income'  ? '' : 'none';
+  document.getElementById('catSelect').value = '';
+}
+
+async function parseSMS(){
+  const sms = document.getElementById('smsInput').value.trim();
+  if(!sms){ document.getElementById('parseError').textContent='Please paste an SMS first.'; document.getElementById('parseError').style.display='block'; return; }
+  document.getElementById('parseError').style.display='none';
+  document.getElementById('parseResult').style.display='none';
+  try{
+    const res = await fetch('/api/parse_sms',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({sms})});
+    const d   = await res.json();
+    if(d.found){
+      parsedData = d;
+      document.getElementById('parseText').innerHTML =
+        `<strong>Detected:</strong><br>Type: <span style="color:var(--${d.type==='expense'?'rose':'mint'})">${d.type}</span><br>Amount: <span style="color:var(--gold)">₹${d.amount.toFixed(2)}</span>${d.description ? '<br>Merchant: '+d.description : ''}`;
+      document.getElementById('parseResult').style.display='block';
+    } else {
+      document.getElementById('parseError').textContent='Could not detect amount. Try a different SMS format.';
+      document.getElementById('parseError').style.display='block';
+    }
+  }catch(e){ document.getElementById('parseError').textContent='Parse error. Try again.'; document.getElementById('parseError').style.display='block'; }
+}
+
+function applyParsed(){
+  if(!parsedData) return;
+  document.getElementById('amountInput').value = parsedData.amount.toFixed(2);
+  if(parsedData.description) document.getElementById('descInput').value = parsedData.description;
+  setType(parsedData.type);
+}
+</script>
+{% endblock %}

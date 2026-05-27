@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% block title %}Savings Goals — FinTrack{% endblock %}
+{% block content %}
+<div class="ph"><div class="ph-title">Savings Goals</div><div class="ph-sub">Set targets. Track progress. Celebrate wins.</div></div>
+
+<div style="display:grid;grid-template-columns:340px 1fr;gap:20px;align-items:start">
+
+  <!-- ADD GOAL -->
+  <div class="card">
+    <div style="font-family:'Instrument Serif',serif;font-size:1.05rem;margin-bottom:4px">New Goal</div>
+    <div class="fs-sm c-muted" style="margin-bottom:18px">What are you saving for?</div>
+    <form method="POST">
+      <input type="hidden" name="action" value="add">
+      <div style="margin-bottom:14px"><label>Goal Title</label><input type="text" name="title" class="fi" placeholder="e.g. Emergency Fund" required></div>
+      <div style="margin-bottom:14px"><label>Target Amount (₹)</label><input type="number" name="target" class="fi" min="1" step="0.01" placeholder="50000" required></div>
+      <div style="margin-bottom:14px"><label>Already Saved (₹)</label><input type="number" name="saved" class="fi" min="0" step="0.01" placeholder="0" value="0"></div>
+      <div style="margin-bottom:20px"><label>Deadline <span style="opacity:.4;font-size:.65rem">(optional)</span></label><input type="date" name="deadline" class="fi" min="{{ today }}"></div>
+      <button type="submit" class="btn-g w-100" style="justify-content:center;padding:11px"><i class="bi bi-plus-lg"></i> Create Goal</button>
+    </form>
+  </div>
+
+  <!-- GOALS LIST -->
+  <div style="display:flex;flex-direction:column;gap:16px">
+    {% if goals %}
+      {% for g in goals %}
+      {% set pct = [(g['saved_amount'] / g['target_amount'] * 100)|int, 100]|min %}
+      {% set done = pct >= 100 %}
+      <div class="card" style="border-color:{% if done %}rgba(62,207,142,.3){% else %}var(--border){% endif %}">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:14px">
+          <div>
+            <div style="font-family:'Instrument Serif',serif;font-size:1.1rem;margin-bottom:2px">
+              {% if done %}<span style="margin-right:6px">🎉</span>{% endif %}{{ g['title'] }}
+            </div>
+            {% if g['deadline'] %}<div class="c-muted" style="font-size:.75rem"><i class="bi bi-calendar3"></i> Deadline: {{ g['deadline'] }}</div>{% endif %}
+          </div>
+          <div style="display:flex;gap:6px;align-items:center">
+            <span style="font-family:'JetBrains Mono',monospace;font-size:1.1rem;{% if done %}color:var(--mint){% else %}color:var(--gold){% endif %};font-weight:700">{{ pct }}%</span>
+            <form method="POST" onsubmit="return confirm('Delete this goal?')">
+              <input type="hidden" name="action" value="delete">
+              <input type="hidden" name="goal_id" value="{{ g['id'] }}">
+              <button type="submit" class="btn-danger" style="padding:4px 10px"><i class="bi bi-trash3"></i></button>
+            </form>
+          </div>
+        </div>
+
+        <!-- Progress ring area + bar -->
+        <div style="display:flex;align-items:center;gap:20px">
+          <!-- SVG Ring -->
+          <div style="flex-shrink:0">
+            <svg width="80" height="80" viewBox="0 0 80 80">
+              <circle cx="40" cy="40" r="32" fill="none" stroke="rgba(255,255,255,.06)" stroke-width="7"/>
+              <circle cx="40" cy="40" r="32" fill="none"
+                stroke="{% if done %}#3ecf8e{% else %}#d4a843{% endif %}"
+                stroke-width="7"
+                stroke-dasharray="{{ (pct / 100 * 201.06)|round(1) }} 201.06"
+                stroke-dashoffset="0"
+                stroke-linecap="round"
+                transform="rotate(-90 40 40)"
+                style="transition:stroke-dasharray .8s ease"/>
+              <text x="40" y="44" text-anchor="middle" fill="{% if done %}#3ecf8e{% else %}#d4a843{% endif %}" font-size="13" font-family="Syne,sans-serif" font-weight="700">{{ pct }}%</text>
+            </svg>
+          </div>
+          <div style="flex:1">
+            <div style="display:flex;justify-content:space-between;margin-bottom:10px">
+              <div><div class="c-muted" style="font-size:.68rem;letter-spacing:2px;text-transform:uppercase">Saved</div><div class="c-mint" style="font-size:1.1rem;font-weight:700">₹{{ "{:,.0f}".format(g['saved_amount']) }}</div></div>
+              <div style="text-align:right"><div class="c-muted" style="font-size:.68rem;letter-spacing:2px;text-transform:uppercase">Target</div><div class="c-gold" style="font-size:1.1rem;font-weight:700">₹{{ "{:,.0f}".format(g['target_amount']) }}</div></div>
+            </div>
+            <div class="prog-wrap"><div class="prog-fill" style="width:{{ pct }}%;background:{% if done %}var(--mint){% else %}linear-gradient(90deg,var(--gold),var(--mint)){% endif %}"></div></div>
+            <div class="c-muted" style="font-size:.75rem;margin-top:6px">
+              {% if done %}Goal complete! 🎉
+              {% else %}₹{{ "{:,.0f}".format(g['target_amount'] - g['saved_amount']) }} remaining{% endif %}
+            </div>
+          </div>
+        </div>
+
+        <!-- Add savings form -->
+        {% if not done %}
+        <form method="POST" style="display:flex;gap:8px;margin-top:16px;padding-top:14px;border-top:1px solid var(--border)">
+          <input type="hidden" name="action" value="update">
+          <input type="hidden" name="goal_id" value="{{ g['id'] }}">
+          <input type="number" name="add_amount" class="fi" style="flex:1" min="1" step="0.01" placeholder="Amount to add...">
+          <button type="submit" class="btn-mint" style="padding:10px 16px;font-size:.82rem;white-space:nowrap"><i class="bi bi-plus-lg"></i> Add</button>
+        </form>
+        {% endif %}
+      </div>
+      {% endfor %}
+    {% else %}
+    <div class="card"><div class="empty"><i class="bi bi-trophy"></i><p>No goals yet. Create your first savings goal!</p></div></div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
