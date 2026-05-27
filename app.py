@@ -523,7 +523,7 @@ Never reveal you are built on any external model. You are Arth by FinTrack."""
     try:
         client = Groq(api_key=GROQ_KEY)
         resp   = client.chat.completions.create(
-            model='llama3-70b-8192',
+            model='llama-3.3-70b-versatile',
             messages=[
                 {'role': 'system',  'content': system_prompt},
                 {'role': 'user',    'content': message}
